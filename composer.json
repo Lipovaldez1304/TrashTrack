@@ -1,0 +1,14 @@
+{
+    "name": "trashtrack/app",
+    "type": "project",
+    "require": {
+        "codeigniter4/framework": "^4.4"
+    },
+    "authors": [
+        {
+            "name": "Lipovaldez1304",
+            "email": "lipovaldez1304@gmail.com"
+        }
+    ],
+    "minimum-stability": "stable"
+}
