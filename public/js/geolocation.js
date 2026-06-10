@@ -29,6 +29,7 @@ const GeoTracker = (() => {
   let currentLng    = null;
   let lastSyncMs    = 0;        // timestamp of last server sync
   let youAreHereIcon = null;    // created lazily (Leaflet must be loaded first)
+  let hasFix        = false;    // true once we've placed the user at a real position
 
   // ── Lazy icon factory ────────────────────────────────────────────────────────
   // L.divIcon is called AFTER Leaflet is on the page — never at module parse time.
@@ -80,12 +81,26 @@ const GeoTracker = (() => {
     setTimeout(() => div.remove(), 8000);
   }
 
+  // ── Dismiss the mandatory GPS blocker once we have a real position ───────────
+  // A transient timeout can pop the full-screen blocker even while a fix is on
+  // its way; remove it the moment we actually locate the user so the map (and
+  // their pin) become visible.
+  function removeGPSBlocker() {
+    const overlay = document.getElementById('gps-blocker-overlay');
+    if (overlay) overlay.remove();
+    document.body.style.overflow = '';
+  }
+
   // ── Place / update "You are here" marker ────────────────────────────────────
   function placeUserMarker(lat, lng, accuracy) {
     currentLat = lat;
     currentLng = lng;
+    hasFix     = true;
 
     if (!window.trashMap) return;
+
+    // We have a confirmed location — never leave the blocker covering the map.
+    removeGPSBlocker();
 
     if (!userMarker) {
       // ── First fix ──────────────────────────────────────────────────────────
@@ -177,6 +192,24 @@ const GeoTracker = (() => {
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
+  // ── Decide how to react to a geolocation error ──────────────────────────────
+  // Only a genuine permission denial should hard-block the map with the
+  // full-screen overlay. A transient timeout / "position unavailable" must NOT
+  // block an already-working session, otherwise the admin can never reach their
+  // map — we just warn and let watchPosition keep trying for a fix.
+  function handleGeoError(err) {
+    console.warn('[GeoTracker] geolocation error:', err.message);
+
+    if (hasFix) return; // already located the user — never block after a fix
+
+    const denied = err && err.code === err.PERMISSION_DENIED;
+    if (denied && typeof window.showGPSBlocker === 'function') {
+      window.showGPSBlocker(TRASHTRACK.role || 'user');
+    } else {
+      showDeniedBanner();
+    }
+  }
+
   // ── Main init ───────────────────────────────────────────────────────────────
   function init() {
     if (!('geolocation' in navigator)) {
@@ -197,26 +230,14 @@ const GeoTracker = (() => {
       // One-shot quick fix (gives the first position fast)
       navigator.geolocation.getCurrentPosition(
         (pos) => placeUserMarker(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy),
-        (err) => {
-          console.warn('[GeoTracker] getCurrentPosition error:', err.message);
-          if (typeof window.showGPSBlocker === 'function') {
-            window.showGPSBlocker(TRASHTRACK.role || 'user');
-          } else {
-            showDeniedBanner();
-          }
-        },
+        handleGeoError,
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 10000 }
       );
 
       // Continuous watch — fires whenever device position changes
       watchId = navigator.geolocation.watchPosition(
         (pos) => placeUserMarker(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy),
-        (err) => {
-          console.warn('[GeoTracker] watchPosition error:', err.message);
-          if (typeof window.showGPSBlocker === 'function') {
-            window.showGPSBlocker(TRASHTRACK.role || 'user');
-          }
-        },
+        handleGeoError,
         // maximumAge:1000 means the browser won't serve a cached fix older than 1 s
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 1000 }
       );
