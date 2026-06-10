@@ -16,6 +16,7 @@ class AdminController extends Controller
         $routeModel      = new RouteModel();
         $collectionModel = new CollectionModel();
         $userModel       = new UserModel();
+        $db             = \Config\Database::connect();
 
         $todayRoute = $routeModel->getTodayRoute();
         $totalBins  = 0;
@@ -34,6 +35,7 @@ class AdminController extends Controller
             'collected'   => $collected,
             'drivers'     => $userModel->getDrivers(),
             'user_count'  => count($userModel->findAll()),
+            'zones'       => $db->table('zones')->get()->getResultArray(),
         ];
         return view('admin/dashboard', $data);
     }

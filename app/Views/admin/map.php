@@ -3,6 +3,16 @@ $extraHead = '<style>#map { height: calc(100vh - 100px); }</style>';
 ob_start();
 ?>
 
+<!-- Location Toast (shown before browser permission dialog) -->
+<div class="location-toast" id="location-toast" style="display:none">
+  <i class="bi bi-geo-alt-fill"></i>
+  <div>
+    <strong>Allow location access</strong><br>
+    <span class="text-white-50 small">Center the map on your current location</span>
+  </div>
+  <button class="btn btn-sm btn-outline-light ms-auto" onclick="document.getElementById('location-toast').remove()">✕</button>
+</div>
+
 <div class="bg-light border-bottom px-3 py-2 d-flex align-items-center gap-2">
   <a href="/admin" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
   <strong>Admin Map</strong>

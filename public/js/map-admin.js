@@ -16,8 +16,11 @@
     return;
   }
 
+  // ── Determine map element ID ────────────────────────────────────────────────
+  const mapElementId = document.getElementById('dashboard-map') ? 'dashboard-map' : 'map';
+
   // ── Leaflet map init ────────────────────────────────────────────────────────
-  const map = L.map('map', {
+  const map = L.map(mapElementId, {
     center:      [TRASHTRACK.defaultLat, TRASHTRACK.defaultLng],
     zoom:        TRASHTRACK.defaultZoom,
     zoomControl: true,

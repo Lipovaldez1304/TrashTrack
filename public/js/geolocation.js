@@ -80,6 +80,46 @@ const GeoTracker = (() => {
     setTimeout(() => div.remove(), 8000);
   }
 
+  // ── Required GPS blocking overlay ────────────────────────────────────────────
+  function showGPSRequiredBlocker() {
+    if (document.getElementById('gps-required-blocker')) return;
+
+    const overlay = document.createElement('div');
+    overlay.id = 'gps-required-blocker';
+    overlay.style.cssText = [
+      'position:fixed', 'top:0', 'left:0', 'right:0', 'bottom:0',
+      'background:rgba(0,0,0,0.85)', 'z-index:9999',
+      'display:flex', 'flex-direction:column',
+      'align-items:center', 'justify-content:center',
+      'color:white', 'padding:20px', 'text-align:center'
+    ].join(';');
+
+    overlay.innerHTML = `
+      <div style="max-width:400px">
+        <i class="bi bi-geo-alt-fill" style="font-size:64px; color:#f59e0b; margin-bottom:20px;"></i>
+        <h2 style="margin-bottom:15px;">Location Required</h2>
+        <p style="margin-bottom:25px; line-height:1.6; color:#ccc;">
+          This application requires GPS access to function properly.
+          Please enable location permissions in your browser settings.
+        </p>
+        <button id="retry-gps-btn" class="btn btn-warning btn-lg" style="min-width:200px;">
+          <i class="bi bi-arrow-clockwise me-2"></i>Try Again
+        </button>
+        <p style="margin-top:20px; font-size:12px; color:#888;">
+          Without location access, the map will not show your position.
+        </p>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    // Retry button handler
+    document.getElementById('retry-gps-btn').addEventListener('click', () => {
+      overlay.remove();
+      init(); // Retry geolocation
+    });
+  }
+
   // ── Place / update "You are here" marker ────────────────────────────────────
   function placeUserMarker(lat, lng, accuracy) {
     currentLat = lat;
